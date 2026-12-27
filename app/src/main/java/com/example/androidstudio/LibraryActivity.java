@@ -75,13 +75,20 @@ public class LibraryActivity extends AppCompatActivity {
 
         tvSdkPath.setText(sdkRoot.getAbsolutePath());
 
-        buildPackageRows();   // ilk render (durumlar bilinmiyor)
+        buildPackageRows();
         loadSdkComponents();
         loadDependencies();
         computeCacheSize();
 
-        // Açılışta bir kez durum kontrolü yap
+        // Quick Setup butonu bağla
+        View qs = findViewById(R.id.btnQuickSetup);
+        if (qs != null) {
+            qs.setOnClickListener(v -> quickSetup());
+        }
+
+        // İlk durum kontrolü
         checkPackageStatus();
+        handler.postDelayed(this::showTermuxDiagnostics, 1500);
     }
 
     // ========== TERMUX PAKETLERİ ==========
@@ -160,19 +167,38 @@ public class LibraryActivity extends AppCompatActivity {
 
     private void installPackage(String id) {
         if (id.equals("gradle")) {
-            // Gradle özel: indir + çıkar
-            String cmd = "mkdir -p ~/tools && cd ~/tools && " +
-                    "(test -d gradle-8.7 || " +
-                    "(curl -L -o g.zip https://services.gradle.org/distributions/gradle-8.7-bin.zip && " +
-                    "unzip -q g.zip && rm g.zip)) && " +
-                    "echo OK && ls -d ~/tools/gradle-8.7";
-            log("Installing gradle (8.7)...");
-            runTermuxCommand(cmd);
+            File dest = new File(projectRoot, "downloads/gradle-8.7-bin.zip");
+            log("Downloading gradle 8.7 via HTTP...");
+            HttpDownloader.download(
+                "https://services.gradle.org/distributions/gradle-8.7-bin.zip",
+                dest,
+                (dl, total) -> handler.post(() -> {
+                    if (total > 0) {
+                        int pct = (int) (dl * 100 / total);
+                        log("  " + (dl / 1024 / 1024) + " / " + (total / 1024 / 1024) + " MB (" + pct + "%)");
+                    }
+                }),
+                (file, ok, err) -> handler.post(() -> {
+                    if (ok) {
+                        log("Downloaded: " + (file.length() / 1024 / 1024) + " MB");
+                        log("Extracting via Termux...");
+                        runTermuxCommand(
+                            "mkdir -p ~/tools && cd ~/tools && " +
+                            "unzip -o '" + file.getAbsolutePath() + "' && " +
+                            "ls -d ~/tools/gradle-8.7"
+                        );
+                        handler.postDelayed(this::checkPackageStatus, 15000);
+                    } else {
+                        log("Download failed: " + err);
+                    }
+                })
+            );
         } else {
-            log("Installing " + id + " via pkg...");
+            log("Installing " + id + " via Termux pkg...");
+            log("(Bu 30-60 saniye sürebilir)");
             runTermuxCommand("pkg install -y " + id);
+            handler.postDelayed(this::checkPackageStatus, 45000);
         }
-        handler.postDelayed(this::checkPackageStatus, 8000);
     }
 
     private void checkPackageStatus() {
@@ -296,6 +322,43 @@ public class LibraryActivity extends AppCompatActivity {
         row.addView(tvName);
 
         sdkList.addView(row);
+    }
+
+
+    private void quickSetup() {
+        log("Quick Setup: python, wget, curl, git, unzip");
+        log("(pkg update + install, 60-120 saniye sürebilir)");
+        runTermuxCommand("pkg update -y && pkg install -y python wget curl git unzip");
+        handler.postDelayed(this::checkPackageStatus, 120000);
+    }
+
+    private void showTermuxDiagnostics() {
+        log("");
+        log("=== Termux Diagnostics ===");
+        boolean termuxInstalled = false;
+        try {
+            getPackageManager().getPackageInfo("com.termux", 0);
+            termuxInstalled = true;
+        } catch (Exception e) {}
+        log("Termux installed: " + termuxInstalled);
+
+        if (!termuxInstalled) {
+            log("Install Termux: https://f-droid.org/packages/com.termux/");
+            log("Sonra Termux'ta:");
+            log("  echo 'allow-external-apps=true' >> ~/.termux/termux.properties");
+            log("  termux-reload-settings");
+            return;
+        }
+
+        log("Termux'a şu komutları çalıştırdın mı?");
+        log("  echo 'allow-external-apps=true' >> ~/.termux/termux.properties");
+        log("  termux-reload-settings");
+        log("  pkg install -y curl unzip");
+        log("");
+        log("Eğer 'pkg install' hâlâ çalışmıyorsa:");
+        log("  - Termux aç, 'pkg update' çalıştır");
+        log("  - Termux'un internet erişimi var mı kontrol et");
+        log("  - 'termux-reload-settings' çalıştırdın mı?");
     }
 
     private void showInstallSdkDialog() {

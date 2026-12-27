@@ -14,42 +14,37 @@ static int master_fd = -1;
 static pid_t child_pid = -1;
 
 extern "C" JNIEXPORT jint JNICALL
-Java_com_example_androidstudio_TerminalActivity_createPty(JNIEnv* env, jobject /* this */) {
+Java_com_example_androidstudio_TerminalActivity_createPty(
+        JNIEnv* env, jobject /* this */,
+        jstring prefixPath, jstring homePath) {
+
+    const char* prefix_c = env->GetStringUTFChars(prefixPath, nullptr);
+    const char* home_c = env->GetStringUTFChars(homePath, nullptr);
+    char prefix[400], home[400];
+    strncpy(prefix, prefix_c, sizeof(prefix) - 1); prefix[sizeof(prefix) - 1] = 0;
+    strncpy(home, home_c, sizeof(home) - 1); home[sizeof(home) - 1] = 0;
+    env->ReleaseStringUTFChars(prefixPath, prefix_c);
+    env->ReleaseStringUTFChars(homePath, home_c);
+
     int master = open("/dev/ptmx", O_RDWR | O_NOCTTY);
     if (master < 0) return -1;
 
-    // Slave'i unlock et
     int unlock = 0;
-    if (ioctl(master, TIOCSPTLCK, &unlock) < 0) {
-        close(master);
-        return -1;
-    }
+    if (ioctl(master, TIOCSPTLCK, &unlock) < 0) { close(master); return -1; }
 
-    // Slave PTY numarasını al
     int ptn = 0;
-    if (ioctl(master, TIOCGPTN, &ptn) < 0) {
-        close(master);
-        return -1;
-    }
+    if (ioctl(master, TIOCGPTN, &ptn) < 0) { close(master); return -1; }
 
     char slave_path[64];
     snprintf(slave_path, sizeof(slave_path), "/dev/pts/%d", ptn);
 
     int slave = open(slave_path, O_RDWR | O_NOCTTY);
-    if (slave < 0) {
-        close(master);
-        return -1;
-    }
+    if (slave < 0) { close(master); return -1; }
 
     pid_t pid = fork();
-    if (pid < 0) {
-        close(master);
-        close(slave);
-        return -1;
-    }
+    if (pid < 0) { close(master); close(slave); return -1; }
 
     if (pid == 0) {
-        // Child: yeni oturum + slave'i kontrol terminali yap
         close(master);
         setsid();
         ioctl(slave, TIOCSCTTY, 0);
@@ -59,24 +54,43 @@ Java_com_example_androidstudio_TerminalActivity_createPty(JNIEnv* env, jobject /
         if (slave > 2) close(slave);
 
         setenv("TERM", "xterm-256color", 1);
-        setenv("HOME", "/data/local/tmp", 1);
-        setenv("PATH", "/system/bin:/system/xbin:/vendor/bin:/product/bin", 1);
+        setenv("HOME", home, 1);
+        setenv("PREFIX", prefix, 1);
+        setenv("TERMUX_PREFIX", prefix, 1);
 
-        // /system/bin/sh (mksh) — Android'de her zaman var
+        char pathBuf[700];
+        snprintf(pathBuf, sizeof(pathBuf), "%s/bin:/system/bin:/system/xbin", prefix);
+        setenv("PATH", pathBuf, 1);
+
+        char ldBuf[500];
+        snprintf(ldBuf, sizeof(ldBuf), "%s/lib", prefix);
+        setenv("LD_LIBRARY_PATH", ldBuf, 1);
+
+        char aptConfBuf[500];
+        snprintf(aptConfBuf, sizeof(aptConfBuf), "%s/etc/apt/apt.conf", prefix);
+        setenv("APT_CONFIG", aptConfBuf, 1);
+
+        char dpkgBuf[500];
+        snprintf(dpkgBuf, sizeof(dpkgBuf), "%s/var/lib/dpkg", prefix);
+        setenv("DPKG_ADMINDIR", dpkgBuf, 1);
+
+        char bashPath[500];
+        snprintf(bashPath, sizeof(bashPath), "%s/bin/bash", prefix);
+
+        if (access(bashPath, X_OK) == 0) {
+            execl(bashPath, "bash", "-i", nullptr);
+        }
         execl("/system/bin/sh", "sh", "-i", nullptr);
         _exit(127);
     }
 
-    // Parent
     close(slave);
     master_fd = master;
     child_pid = pid;
 
-    // Non-blocking okuma
     int flags = fcntl(master_fd, F_GETFL, 0);
     fcntl(master_fd, F_SETFL, flags | O_NONBLOCK);
 
-    // İlk boyut
     struct winsize ws;
     ws.ws_col = 80;
     ws.ws_row = 24;
@@ -115,10 +129,7 @@ Java_com_example_androidstudio_TerminalActivity_resizePty(JNIEnv* env, jobject /
 
 extern "C" JNIEXPORT void JNICALL
 Java_com_example_androidstudio_TerminalActivity_closePty(JNIEnv* env, jobject /* this */) {
-    if (master_fd >= 0) {
-        close(master_fd);
-        master_fd = -1;
-    }
+    if (master_fd >= 0) { close(master_fd); master_fd = -1; }
     if (child_pid > 0) {
         kill(child_pid, SIGHUP);
         waitpid(child_pid, nullptr, WNOHANG);

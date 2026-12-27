@@ -22,7 +22,7 @@ public class TerminalActivity extends AppCompatActivity {
     }
 
     // Native metodlar
-    public native int createPty();
+    public native int createPty(String prefixPath, String homePath);
     public native int readPty(byte[] buffer);
     public native void writePty(byte[] data);
     public native void resizePty(int cols, int rows);
