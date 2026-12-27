@@ -10,6 +10,13 @@
 #include <cstdlib>
 #include <linux/tty.h>
 
+#ifndef TIOCSPTLCK
+#define TIOCSPTLCK 0x40045431
+#endif
+#ifndef TIOCGPTN
+#define TIOCGPTN 0x80045430
+#endif
+
 static int master_fd = -1;
 static pid_t child_pid = -1;
 
@@ -66,6 +73,12 @@ Java_com_example_androidstudio_TerminalActivity_createPty(
         snprintf(ldBuf, sizeof(ldBuf), "%s/lib", prefix);
         setenv("LD_LIBRARY_PATH", ldBuf, 1);
 
+        char execLdBuf[500];
+        snprintf(execLdBuf, sizeof(execLdBuf), "%s/lib/libtermux-exec-ld-preload.so", prefix);
+        if (access(execLdBuf, R_OK) == 0) {
+            setenv("LD_PRELOAD", execLdBuf, 1);
+        }
+
         char aptConfBuf[500];
         snprintf(aptConfBuf, sizeof(aptConfBuf), "%s/etc/apt/apt.conf", prefix);
         setenv("APT_CONFIG", aptConfBuf, 1);
@@ -78,6 +91,9 @@ Java_com_example_androidstudio_TerminalActivity_createPty(
         snprintf(bashPath, sizeof(bashPath), "%s/bin/bash", prefix);
 
         if (access(bashPath, X_OK) == 0) {
+            // Android 10+ W^X için linker64 ile başlat
+            execl("/system/bin/linker64", "linker64", bashPath, "-i", nullptr);
+            // olmazsa doğrudan dene
             execl(bashPath, "bash", "-i", nullptr);
         }
         execl("/system/bin/sh", "sh", "-i", nullptr);
