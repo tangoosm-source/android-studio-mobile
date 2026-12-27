@@ -21,7 +21,6 @@ public class TerminalActivity extends AppCompatActivity {
         System.loadLibrary("terminal");
     }
 
-    // Native metodlar — native-lib.cpp ile imza eşleşmeli
     public native int createPty(String prefixPath, String homePath);
     public native int readPty(byte[] buffer);
     public native void writePty(byte[] data);
@@ -54,8 +53,7 @@ public class TerminalActivity extends AppCompatActivity {
         btnRun.setOnClickListener(v -> sendInput(termInput.getText().toString() + "\n"));
 
         termInput.setOnEditorActionListener((v, actionId, event) -> {
-            if (actionId == EditorInfo.IME_ACTION_GO
-                    || actionId == EditorInfo.IME_ACTION_DONE
+            if (actionId == EditorInfo.IME_ACTION_GO || actionId == EditorInfo.IME_ACTION_DONE
                     || (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER
                         && event.getAction() == KeyEvent.ACTION_DOWN)) {
                 sendInput(termInput.getText().toString() + "\n");
@@ -65,20 +63,13 @@ public class TerminalActivity extends AppCompatActivity {
             return false;
         });
 
-        // Bootstrap kontrolü
         if (!BootstrapManager.isInstalled(this)) {
             append("İlk açılış: Termux bootstrap indiriliyor (~35 MB)...\n");
-            append("Lütfen bekleyin. Wi-Fi'ye göre 1-3 dakika sürebilir.\n\n");
-
             BootstrapManager.install(this,
                 (stage, pct) -> handler.post(() -> append("[" + pct + "%] " + stage + "\n")),
                 (ok, msg) -> handler.post(() -> {
-                    if (ok) {
-                        append("\nBootstrap hazır: " + msg + "\n\n");
-                    } else {
-                        append("\nBootstrap başarısız: " + msg + "\n");
-                        append("Sistem shell'i ile devam ediliyor.\n\n");
-                    }
+                    if (ok) append("\nBootstrap hazır.\n\n");
+                    else append("\nBootstrap başarısız: " + msg + "\n\n");
                     startPty();
                 }));
         } else {

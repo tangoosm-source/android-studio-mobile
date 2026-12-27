@@ -11,7 +11,6 @@ import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -97,8 +96,6 @@ public class LibraryActivity extends AppCompatActivity {
         }
     }
 
-    // ========== PAKET DURUMU (GÖMÜLÜ BOOTSTRAP) ==========
-
     private void checkStatus() {
         if (!BootstrapManager.isInstalled(this)) {
             tvPkgStatus.setText("bootstrap yok");
@@ -111,7 +108,6 @@ public class LibraryActivity extends AppCompatActivity {
         for (String[] p : PACKAGES) {
             File bin = new File(prefix, "bin/" + p[0]);
             boolean exists = bin.exists();
-            // gradle için ek kontrol
             if (p[0].equals("gradle")) {
                 exists = new File(prefix, "bin/gradle").exists()
                         || new File(prefix, "opt/gradle/bin/gradle").exists();
@@ -265,8 +261,6 @@ public class LibraryActivity extends AppCompatActivity {
             }
         }).start();
     }
-
-    // ========== SDK & DEPS & CACHE ==========
 
     private void loadSdkComponents() {
         if (sdkList == null) return;

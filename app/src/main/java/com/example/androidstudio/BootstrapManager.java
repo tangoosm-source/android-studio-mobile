@@ -4,13 +4,10 @@ import android.content.Context;
 import android.system.Os;
 
 import java.io.BufferedInputStream;
-import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
-import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
@@ -32,7 +29,6 @@ public class BootstrapManager {
     public static boolean isInstalled(Context ctx) {
         File bash = getBash(ctx);
         File aptConf = new File(getPrefix(ctx), "etc/apt/apt.conf");
-        File tree = new File(getPrefix(ctx), "bin/tree");  // test paketi
         return bash.exists() && bash.canExecute() && aptConf.exists();
     }
 
@@ -44,7 +40,7 @@ public class BootstrapManager {
             File zipFile = new File(ctx.getFilesDir(), "bootstrap.zip");
 
             try {
-                progress.onProgress("İndiriliyor: bootstrap-aarch64.zip", 0);
+                progress.onProgress("İndiriliyor...", 0);
                 downloadBootstrap(zipFile, progress);
 
                 progress.onProgress("Çıkarılıyor...", 40);
@@ -70,14 +66,8 @@ public class BootstrapManager {
                 progress.onProgress("apt.conf yazılıyor...", 90);
                 writeAptConf(prefix);
 
-                progress.onProgress("apt update çalıştırılıyor...", 92);
-                boolean updateOk = runAptUpdate(prefix, home, progress);
-
-                progress.onProgress("Temizlik...", 99);
-                zipFile.delete();
-
                 progress.onProgress("Hazır", 100);
-                done.onDone(true, updateOk ? "Bootstrap kuruldu" : "Bootstrap kuruldu (apt update başarısız, sonra tekrar denenebilir)");
+                done.onDone(true, "Bootstrap kuruldu");
             } catch (Exception e) {
                 done.onDone(false, e.getMessage() == null ? e.toString() : e.getMessage());
             }
@@ -236,7 +226,6 @@ public class BootstrapManager {
         new File(prefix, "var/lib/apt/lists/partial").mkdirs();
         new File(prefix, "var/cache/apt/archives/partial").mkdirs();
 
-        // Termux prefix symlink: $PREFIX/data/data/com.termux/files/usr -> $PREFIX
         File sym = new File(prefix, "data/data/com.termux/files/usr");
         try {
             sym.getParentFile().mkdirs();
@@ -280,36 +269,6 @@ public class BootstrapManager {
                 fos.write(conf.getBytes(StandardCharsets.UTF_8));
             }
         } catch (Exception ignored) {}
-    }
-
-    private static boolean runAptUpdate(File prefix, File home, Progress progress) {
-        try {
-            String p = prefix.getAbsolutePath();
-            ProcessBuilder pb = new ProcessBuilder(p + "/bin/apt", "update");
-            Map<String, String> env = pb.environment();
-            env.clear();
-            env.put("PREFIX", p);
-            env.put("TERMUX_PREFIX", p);
-            env.put("HOME", home.getAbsolutePath());
-            env.put("PATH", p + "/bin:/system/bin:/system/xbin");
-            env.put("LD_LIBRARY_PATH", p + "/lib");
-            env.put("APT_CONFIG", p + "/etc/apt/apt.conf");
-            env.put("DPKG_ADMINDIR", p + "/var/lib/dpkg");
-            env.put("TERM", "xterm-256color");
-
-            pb.redirectErrorStream(true);
-            Process proc = pb.start();
-            BufferedReader r = new BufferedReader(new InputStreamReader(proc.getInputStream()));
-            String line;
-            int lines = 0;
-            while ((line = r.readLine()) != null && lines < 30) {
-                progress.onProgress("apt: " + line, 95);
-                lines++;
-            }
-            return proc.waitFor() == 0;
-        } catch (Exception e) {
-            return false;
-        }
     }
 
     private static void deleteRecursive(File f) {
