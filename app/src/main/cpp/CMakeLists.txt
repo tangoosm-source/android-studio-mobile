@@ -4,6 +4,5 @@ project("terminal")
 add_library(terminal SHARED native-lib.cpp)
 
 find_library(log-lib log)
-find_library(util-lib util)
 
-target_link_libraries(terminal ${log-lib} ${util-lib})
+target_link_libraries(terminal ${log-lib})

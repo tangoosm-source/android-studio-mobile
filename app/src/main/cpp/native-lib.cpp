@@ -1,40 +1,87 @@
 #include <jni.h>
-#include <pty.h>
 #include <unistd.h>
 #include <sys/wait.h>
 #include <sys/ioctl.h>
 #include <termios.h>
 #include <fcntl.h>
-#include <cstring>
-#include <cstdlib>
 #include <signal.h>
-#include <string>
+#include <cstring>
+#include <cstdio>
+#include <cstdlib>
+#include <linux/tty.h>
 
 static int master_fd = -1;
 static pid_t child_pid = -1;
 
 extern "C" JNIEXPORT jint JNICALL
 Java_com_example_androidstudio_TerminalActivity_createPty(JNIEnv* env, jobject /* this */) {
-    int fd;
+    int master = open("/dev/ptmx", O_RDWR | O_NOCTTY);
+    if (master < 0) return -1;
+
+    // Slave'i unlock et
+    int unlock = 0;
+    if (ioctl(master, TIOCSPTLCK, &unlock) < 0) {
+        close(master);
+        return -1;
+    }
+
+    // Slave PTY numarasını al
+    int ptn = 0;
+    if (ioctl(master, TIOCGPTN, &ptn) < 0) {
+        close(master);
+        return -1;
+    }
+
+    char slave_path[64];
+    snprintf(slave_path, sizeof(slave_path), "/dev/pts/%d", ptn);
+
+    int slave = open(slave_path, O_RDWR | O_NOCTTY);
+    if (slave < 0) {
+        close(master);
+        return -1;
+    }
+
+    pid_t pid = fork();
+    if (pid < 0) {
+        close(master);
+        close(slave);
+        return -1;
+    }
+
+    if (pid == 0) {
+        // Child: yeni oturum + slave'i kontrol terminali yap
+        close(master);
+        setsid();
+        ioctl(slave, TIOCSCTTY, 0);
+        dup2(slave, 0);
+        dup2(slave, 1);
+        dup2(slave, 2);
+        if (slave > 2) close(slave);
+
+        setenv("TERM", "xterm-256color", 1);
+        setenv("HOME", "/data/local/tmp", 1);
+        setenv("PATH", "/system/bin:/system/xbin:/vendor/bin:/product/bin", 1);
+
+        // /system/bin/sh (mksh) — Android'de her zaman var
+        execl("/system/bin/sh", "sh", "-i", nullptr);
+        _exit(127);
+    }
+
+    // Parent
+    close(slave);
+    master_fd = master;
+    child_pid = pid;
+
+    // Non-blocking okuma
+    int flags = fcntl(master_fd, F_GETFL, 0);
+    fcntl(master_fd, F_SETFL, flags | O_NONBLOCK);
+
+    // İlk boyut
     struct winsize ws;
     ws.ws_col = 80;
     ws.ws_row = 24;
+    ioctl(master_fd, TIOCSWINSZ, &ws);
 
-    child_pid = forkpty(&fd, nullptr, nullptr, &ws);
-    if (child_pid == 0) {
-        // Çocuk süreç: shell başlat
-        setenv("TERM", "xterm-256color", 1);
-        setenv("HOME", "/data/data/com.termux/files/home", 1);
-        setenv("PATH", "/data/data/com.termux/files/usr/bin:/data/data/com.termux/files/home/tools/gradle-8.7/bin", 1);
-        execl("/data/data/com.termux/files/usr/bin/bash", "bash", "-l", nullptr);
-        _exit(1);
-    } else if (child_pid < 0) {
-        return -1;
-    }
-    master_fd = fd;
-    // Non-blocking okuma için
-    int flags = fcntl(master_fd, F_GETFL, 0);
-    fcntl(master_fd, F_SETFL, flags | O_NONBLOCK);
     return master_fd;
 }
 
@@ -74,7 +121,7 @@ Java_com_example_androidstudio_TerminalActivity_closePty(JNIEnv* env, jobject /*
     }
     if (child_pid > 0) {
         kill(child_pid, SIGHUP);
-        waitpid(child_pid, nullptr, 0);
+        waitpid(child_pid, nullptr, WNOHANG);
         child_pid = -1;
     }
 }
