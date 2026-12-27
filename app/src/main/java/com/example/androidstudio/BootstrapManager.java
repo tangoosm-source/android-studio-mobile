@@ -254,22 +254,30 @@ public class BootstrapManager {
     }
 
     private static void writeAptConf(File prefix) {
-        String p = prefix.getAbsolutePath();
-        String conf =
-            "Dir \"" + p + "/\";\n" +
-            "Dir::Etc \"" + p + "/etc/apt\";\n" +
-            "Dir::State \"" + p + "/var/lib/apt\";\n" +
-            "Dir::State::status \"" + p + "/var/lib/dpkg/status\";\n" +
-            "Dir::Cache \"" + p + "/var/cache/apt\";\n" +
-            "DPkg::Options { \"--instdir=" + p + "\"; };\n";
-        try {
-            File f = new File(prefix, "etc/apt/apt.conf");
-            f.getParentFile().mkdirs();
-            try (FileOutputStream fos = new FileOutputStream(f)) {
-                fos.write(conf.getBytes(StandardCharsets.UTF_8));
-            }
-        } catch (Exception ignored) {}
-    }
+    String p = prefix.getAbsolutePath();
+    String conf =
+        "Dir \"" + p + "/\";\n" +
+        "Dir::Etc \"" + p + "/etc/apt\";\n" +
+        "Dir::State \"" + p + "/var/lib/apt\";\n" +
+        "Dir::State::status \"" + p + "/var/lib/dpkg/status\";\n" +
+        "Dir::Cache \"" + p + "/var/cache/apt\";\n" +
+        "Dir::Bin::methods \"" + p + "/lib/apt/methods\";\n" +
+        "DPkg::Options { \"--instdir=" + p + "\"; };\n";
+    try {
+        File f = new File(prefix, "etc/apt/apt.conf");
+        f.getParentFile().mkdirs();
+        try (FileOutputStream fos = new FileOutputStream(f)) {
+            fos.write(conf.getBytes(StandardCharsets.UTF_8));
+        }
+    } catch (Exception ignored) {}
+}
+
+/** Mevcut bootstrap kurulumundaki apt.conf'u yeni ayarlarla günceller. */
+public static void fixAptConf(Context ctx) {
+    File prefix = getPrefix(ctx);
+    if (!prefix.exists()) return;
+    writeAptConf(prefix);
+}
 
     private static void deleteRecursive(File f) {
         if (f.isDirectory()) {

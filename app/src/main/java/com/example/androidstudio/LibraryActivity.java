@@ -87,14 +87,15 @@ public class LibraryActivity extends AppCompatActivity {
         computeCacheSize();
 
         log("=== Gömülü Termux Library ===");
-        if (BootstrapManager.isInstalled(this)) {
-            log("Bootstrap: HAZIR (" + BootstrapManager.getPrefix(this).getAbsolutePath() + ")");
-            checkStatus();
-        } else {
-            log("Bootstrap: KURULU DEĞİL");
-            log("Quick Setup'a basarak indirip kurabilirsin (35 MB).");
-        }
-    }
+if (BootstrapManager.isInstalled(this)) {
+            BootstrapManager.fixAptConf(this);
+    BootstrapManager.fixAptConf(this);
+    log("Bootstrap: HAZIR (" + BootstrapManager.getPrefix(this).getAbsolutePath() + ")");
+    checkStatus();
+} else {
+    log("Bootstrap: KURULU DEĞİL");
+    log("Quick Setup'a basarak indirip kurabilirsin (35 MB).");
+}
 
     private void checkStatus() {
         if (!BootstrapManager.isInstalled(this)) {
@@ -212,6 +213,7 @@ public class LibraryActivity extends AppCompatActivity {
     }
 
     private void runBootstrapPkgInstall(String pkg) {
+        BootstrapManager.fixAptConf(this);
         busy = true;
         log("Kuruluyor: " + pkg);
         File prefix = BootstrapManager.getPrefix(this);
