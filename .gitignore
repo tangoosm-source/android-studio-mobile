@@ -1,0 +1,19 @@
+# Build çıktıları
+.gradle/
+build/
+app/build/
+app/.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.log
+
+# Termux'a özel
+local.properties
+.term/
+
+# IDE
+.idea/
+*.iml
+.DS_Store
