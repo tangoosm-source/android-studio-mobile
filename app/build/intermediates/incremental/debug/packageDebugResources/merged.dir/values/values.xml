@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="purple_500">#FF6200EE</color>
+    <color name="purple_700">#FF3700B3</color>
+    <color name="teal_200">#FF03DAC5</color>
+    <string name="app_name">Android Studio</string>
+    <style name="AppTheme" parent="Theme.AppCompat.NoActionBar">
+        <item name="colorPrimary">#2B2D30</item>
+        <item name="colorPrimaryDark">#1E1F22</item>
+        <item name="colorAccent">#4A88C7</item>
+        <item name="android:windowBackground">#1E1F22</item>
+        <item name="android:statusBarColor">#2B2D30</item>
+        <item name="android:navigationBarColor">#2B2D30</item>
+    </style>
+</resources>

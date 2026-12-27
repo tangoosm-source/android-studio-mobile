@@ -1,0 +1,82 @@
+[
+    {
+        "merged": "com.example.androidstudio.app-debug-31:/drawable_ic_android.xml.flat",
+        "source": "com.example.androidstudio.app-main-33:/drawable/ic_android.xml"
+    },
+    {
+        "merged": "com.example.androidstudio.app-debug-31:/drawable_ic_delete.xml.flat",
+        "source": "com.example.androidstudio.app-main-33:/drawable/ic_delete.xml"
+    },
+    {
+        "merged": "com.example.androidstudio.app-debug-31:/drawable_ic_folder.xml.flat",
+        "source": "com.example.androidstudio.app-main-33:/drawable/ic_folder.xml"
+    },
+    {
+        "merged": "com.example.androidstudio.app-debug-31:/drawable_ic_gradle.xml.flat",
+        "source": "com.example.androidstudio.app-main-33:/drawable/ic_gradle.xml"
+    },
+    {
+        "merged": "com.example.androidstudio.app-debug-31:/drawable_ic_sdk.xml.flat",
+        "source": "com.example.androidstudio.app-main-33:/drawable/ic_sdk.xml"
+    },
+    {
+        "merged": "com.example.androidstudio.app-debug-31:/drawable_ic_library.xml.flat",
+        "source": "com.example.androidstudio.app-main-33:/drawable/ic_library.xml"
+    },
+    {
+        "merged": "com.example.androidstudio.app-debug-31:/drawable_ic_save.xml.flat",
+        "source": "com.example.androidstudio.app-main-33:/drawable/ic_save.xml"
+    },
+    {
+        "merged": "com.example.androidstudio.app-debug-31:/layout_activity_terminal.xml.flat",
+        "source": "com.example.androidstudio.app-main-33:/layout/activity_terminal.xml"
+    },
+    {
+        "merged": "com.example.androidstudio.app-debug-31:/mipmap-hdpi_ic_launcher.png.flat",
+        "source": "com.example.androidstudio.app-main-33:/mipmap-hdpi/ic_launcher.png"
+    },
+    {
+        "merged": "com.example.androidstudio.app-debug-31:/layout_activity_library.xml.flat",
+        "source": "com.example.androidstudio.app-main-33:/layout/activity_library.xml"
+    },
+    {
+        "merged": "com.example.androidstudio.app-debug-31:/drawable_ic_back.xml.flat",
+        "source": "com.example.androidstudio.app-main-33:/drawable/ic_back.xml"
+    },
+    {
+        "merged": "com.example.androidstudio.app-debug-31:/drawable_ic_build.xml.flat",
+        "source": "com.example.androidstudio.app-main-33:/drawable/ic_build.xml"
+    },
+    {
+        "merged": "com.example.androidstudio.app-debug-31:/drawable_ic_run.xml.flat",
+        "source": "com.example.androidstudio.app-main-33:/drawable/ic_run.xml"
+    },
+    {
+        "merged": "com.example.androidstudio.app-debug-31:/drawable_ic_file.xml.flat",
+        "source": "com.example.androidstudio.app-main-33:/drawable/ic_file.xml"
+    },
+    {
+        "merged": "com.example.androidstudio.app-debug-31:/drawable_ic_refresh.xml.flat",
+        "source": "com.example.androidstudio.app-main-33:/drawable/ic_refresh.xml"
+    },
+    {
+        "merged": "com.example.androidstudio.app-debug-31:/layout_activity_main.xml.flat",
+        "source": "com.example.androidstudio.app-main-33:/layout/activity_main.xml"
+    },
+    {
+        "merged": "com.example.androidstudio.app-debug-31:/drawable_ic_add.xml.flat",
+        "source": "com.example.androidstudio.app-main-33:/drawable/ic_add.xml"
+    },
+    {
+        "merged": "com.example.androidstudio.app-debug-31:/drawable_ic_terminal.xml.flat",
+        "source": "com.example.androidstudio.app-main-33:/drawable/ic_terminal.xml"
+    },
+    {
+        "merged": "com.example.androidstudio.app-debug-31:/drawable_ic_arrow_up.xml.flat",
+        "source": "com.example.androidstudio.app-main-33:/drawable/ic_arrow_up.xml"
+    },
+    {
+        "merged": "com.example.androidstudio.app-debug-31:/drawable_ic_download.xml.flat",
+        "source": "com.example.androidstudio.app-main-33:/drawable/ic_download.xml"
+    }
+]
